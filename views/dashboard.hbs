@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard - SmartStudy</title>
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="container">
+        <div class="brand">
+          <h1>📚 SmartStudy</h1>
+        </div>
+        <ul class="nav-menu">
+          <li><a href="/">Home</a></li>
+          <li><span>Welcome, {{user.fullName}}</span></li>
+          <li><a href="/auth/logout">Logout</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <div class="dashboard-container">
+      <div class="sidebar">
+        <div class="user-profile">
+          <div class="avatar">👤</div>
+          <h3>{{user.fullName}}</h3>
+          <p>{{user.email}}</p>
+        </div>
+
+        <div class="stats-box">
+          <div class="stat">
+            <h4>{{stats.totalBookings}}</h4>
+            <p>Total Bookings</p>
+          </div>
+          <div class="stat">
+            <h4>{{stats.upcomingBookings}}</h4>
+            <p>Upcoming</p>
+          </div>
+          <div class="stat">
+            <h4>{{stats.completedBookings}}</h4>
+            <p>Completed</p>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-block" onclick="scrollToSection('booking')">
+          Book a Room
+        </button>
+      </div>
+
+      <div class="main-content">
+        <!-- Booking Section -->
+        <section id="booking" class="content-section">
+          <h2>Available Rooms</h2>
+          <div class="rooms-grid">
+            {{#each rooms}}
+            <div class="room-card">
+              <div class="room-header">
+                <h3>{{this.name}}</h3>
+                <span class="capacity">👥 {{this.capacity}} people</span>
+              </div>
+              <p class="location">📍 {{this.location}}</p>
+              <div class="amenities">
+                {{#if this.amenities.hasProjector}}
+                <span class="amenity">🎬 Projector</span>
+                {{/if}}
+                {{#if this.amenities.hasWhiteboard}}
+                <span class="amenity">✏️ Whiteboard</span>
+                {{/if}}
+                {{#if this.amenities.hasAC}}
+                <span class="amenity">❄️ AC</span>
+                {{/if}}
+                {{#if this.amenities.hasWifi}}
+                <span class="amenity">📡 WiFi</span>
+                {{/if}}
+              </div>
+              <p class="price">💰 ₹{{this.pricePerHour}}/hour</p>
+              <button
+                class="btn btn-secondary"
+                onclick="openBookingForm('{{this._id}}', '{{this.name}}')"
+              >
+                Book Now
+              </button>
+            </div>
+            {{/each}}
+          </div>
+        </section>
+
+        <!-- My Bookings Section -->
+        <section class="content-section">
+          <h2>My Bookings</h2>
+          {{#if bookings.length}}
+          <div class="bookings-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Room</th>
+                  <th>Date</th>
+                  <th>Time</th>
+                  <th>People</th>
+                  <th>Status</th>
+                  <th>Cost</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {{#each bookings}}
+                <tr class="booking-row status-{{this.status}}">
+                  <td>{{this.roomId.name}}</td>
+                  <td>{{this.bookingDate}}</td>
+                  <td>{{this.startTime}} - {{this.endTime}}</td>
+                  <td>{{this.numberOfPeople}}</td>
+                  <td>
+                    <span class="status-badge status-{{this.status}}">
+                      {{this.status}}
+                    </span>
+                  </td>
+                  <td>₹{{this.totalCost}}</td>
+                  <td>
+                    {{#unless this.status 'confirmed'}}
+                    <button
+                      class="btn btn-danger btn-small"
+                      onclick="cancelBooking('{{this._id}}')"
+                    >
+                      Cancel
+                    </button>
+                    {{/unless}}
+                  </td>
+                </tr>
+                {{/each}}
+              </tbody>
+            </table>
+          </div>
+          {{else}}
+          <p class="empty-state">No bookings yet. Start by booking a room!</p>
+          {{/if}}
+        </section>
+      </div>
+    </div>
+
+    <!-- Booking Modal -->
+    <div id="bookingModal" class="modal">
+      <div class="modal-content">
+        <span class="close" onclick="closeBookingForm()">&times;</span>
+        <h2>Book <span id="roomNameDisplay"></span></h2>
+
+        <form id="bookingForm" onsubmit="submitBooking(event)">
+          <input type="hidden" id="roomId" name="roomId" />
+
+          <div class="form-group">
+            <label for="bookingDate">Select Date</label>
+            <input type="date" id="bookingDate" name="bookingDate" required />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="startTime">Start Time</label>
+              <input type="time" id="startTime" name="startTime" required />
+            </div>
+
+            <div class="form-group">
+              <label for="endTime">End Time</label>
+              <input type="time" id="endTime" name="endTime" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="numberOfPeople">Number of People</label>
+            <input
+              type="number"
+              id="numberOfPeople"
+              name="numberOfPeople"
+              min="1"
+              max="20"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="purpose">Purpose (Optional)</label>
+            <textarea
+              id="purpose"
+              name="purpose"
+              placeholder="What will you be studying?"
+              rows="3"
+            ></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">
+            Confirm Booking
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <script src="/js/dashboard.js"></script>
+  </body>
+</html>
